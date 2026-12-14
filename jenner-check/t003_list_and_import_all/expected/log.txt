@@ -1,0 +1,171 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3          /* sample files for the directory the script reads */
+4          filename dirsetup "%sysfunc(pathname(work))/sample_files";
+5          data _null_;
+6            rc = dcreate('sample_files', "%sysfunc(pathname(work))");
+7          run;
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+8          filename f1 "%sysfunc(pathname(work))/sample_files/mileage.csv";
+9          filename f2 "%sysfunc(pathname(work))/sample_files/Sample.txt";
+10         data _null_;
+11           file f1;
+12           put 'make,model,mpg';
+13           put 'Toyota,Corolla,32';
+14           put 'Honda,Civic,34';
+15           put 'Ford,Focus,30';
+16           put 'Mazda,3,33';
+17         run;
+NOTE: Writing to fileref f1 (/tmp/work/r_8f91635775ab467ebe0c2140b173edad/work/8368ab9d-5641-4deb-bd2a-ceaacc187b66/sample_files/mileage.csv)
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+18         data _null_;
+19           file f2;
+20           put 'id name score';
+21           put '1 Anna 88';
+22           put '2 Ben 75';
+23           put '3 Cara 91';
+24         run;
+NOTE: Writing to fileref f2 (/tmp/work/r_8f91635775ab467ebe0c2140b173edad/work/8368ab9d-5641-4deb-bd2a-ceaacc187b66/sample_files/Sample.txt)
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+25
+26         /*********************************************************************************************************
+27         3. Merge macro programs of 1 and 2 exercises into single process, so that it would work as single unit.
+28         Minimum requirements:
+29         - Programs of 1 and 2 exercises should be built in SAS/Macro.
+30         Expected results:
+31         - Program is able to read data files and import to SAS datasets.
+32         *********************************************************************************************************/
+33
+34         Libname results "%sysfunc(pathname(work))";
+NOTE: Libref RESULTS refers to the same physical library as WORK.
+NOTE: Libref RESULTS was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_8f91635775ab467ebe0c2140b173edad/work/8368ab9d-5641-4deb-bd2a-ceaacc187b66
+35         *directory path;
+36         %let path=%sysfunc(pathname(work))/sample_files/;
+37
+38
+39         data Dfiles(keep=file_name extension);
+40         length fref $8 filename $20;
+41         rc = filename(fref, "&path");
+42         dir = dopen(fref);
+43         filenum = dnum(dir);
+44         	do i = 1 to filenum;
+45         		file_name = dread(dir, i);
+46         		extension=scan(file_name,-1,".");
+47         		output;
+48         end;
+49         run;
+NOTE: Variable fref is uninitialized.
+NOTE: Variable filename is uninitialized.
+
+NOTE: The data set WORK.DFILES has 2 observations and 2 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+50
+51         proc print data=Dfiles;
+52         run;
+
+NOTE: There were 2 observations read from the data set WORK.DFILES.
+NOTE: PROCEDURE PRINT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+53
+54         /************Macro Import Start ********/
+55         %macro file_import(file_name);
+56         /* %let full_file=&path&file_name; */
+57
+58         Data _Null_;
+59         call symputx('full_file',"&path&file_name");
+60         run;
+61
+62         proc import datafile="&full_file" out=results.%sysfunc(scan(&file_name,1,"."))
+63          replace;
+64         run;
+65
+66         %mend;
+67         /************Macro Import End ********/
+68
+69         /*list all filenames in one macro variable*/
+70         proc sql noprint;
+71         select file_name into: files separated by ","
+72         from Dfiles where file_name not contains ".sas" ;
+73         quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+74         /*count of filenames in one macro variable*/
+75         proc sql noprint;
+76         select count(file_name) into : filecount
+77         from Dfiles where file_name not contains ".sas" ;
+78         quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+79
+80         %put &files &filecount;
+Sample.txt,mileage.csv        2
+81
+82         /*Import all files and create respective datasets*/
+83         %macro Data_cre;
+84         %do i=1 %to &filecount;
+85         %let val = %scan("&files",&i,",");
+86         %file_import(&val);
+87         %end;
+88         %mend;
+89
+90         %Data_cre;
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+3 rows created in RESULTS.SAMPLE from /tmp/work/r_8f91635775ab467ebe0c2140b173edad/work/8368ab9d-5641-4deb-bd2a-ceaacc187b66/sample_files/Sample.txt.
+NOTE: RESULTS.SAMPLE data set was successfully created.
+NOTE: PROCEDURE IMPORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+4 rows created in RESULTS.MILEAGE from /tmp/work/r_8f91635775ab467ebe0c2140b173edad/work/8368ab9d-5641-4deb-bd2a-ceaacc187b66/sample_files/mileage.csv.
+NOTE: RESULTS.MILEAGE data set was successfully created.
+NOTE: PROCEDURE IMPORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+91
+92
+93

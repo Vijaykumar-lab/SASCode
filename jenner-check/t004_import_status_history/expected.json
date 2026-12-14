@@ -1,0 +1,25 @@
+{
+  "_captured_at": "2026-12-14T20:12:09.185404Z",
+  "_captured_run_id": "r_6214cecc72724094b2c634bb6930c356",
+  "status": "ok",
+  "exit_code": 1,
+  "log_contains": [
+    "NOTE: The data set WORK.DFILES has 2 observations and 2 variables.",
+    "NOTE: RESULTS.SAMPLE data set was successfully created.",
+    "NOTE: PROCEDURE IMPORT used (Total process time):",
+    "NOTE: RESULTS.MILEAGE data set was successfully created."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [
+      "Variable extension was not found on BASE file. The variable will not be added to the BASE file.",
+      "Variable file_name has different lengths on BASE and DATA files (BASE 25 DATA 11).",
+      "Variable extension was not found on BASE file. The variable will not be added to the BASE file.",
+      "Variable file_name has different lengths on BASE and DATA files (BASE 25 DATA 11)."
+    ],
+    "runtime_warnings": []
+  }
+}

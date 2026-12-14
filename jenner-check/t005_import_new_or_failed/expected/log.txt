@@ -1,0 +1,274 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3          /* sample files for the directory the script reads */
+4          filename dirsetup "%sysfunc(pathname(work))/sample_files";
+5          data _null_;
+6            rc = dcreate('sample_files', "%sysfunc(pathname(work))");
+7          run;
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+8          filename f1 "%sysfunc(pathname(work))/sample_files/mileage.csv";
+9          filename f2 "%sysfunc(pathname(work))/sample_files/Sample.txt";
+10         data _null_;
+11           file f1;
+12           put 'make,model,mpg';
+13           put 'Toyota,Corolla,32';
+14           put 'Honda,Civic,34';
+15           put 'Ford,Focus,30';
+16           put 'Mazda,3,33';
+17         run;
+NOTE: Writing to fileref f1 (/tmp/work/r_27ae4837ffb3411588673012c3a2bdd1/work/27f6dbc1-05a8-455e-ae2c-70c6b69a0413/sample_files/mileage.csv)
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+18         data _null_;
+19           file f2;
+20           put 'id name score';
+21           put '1 Anna 88';
+22           put '2 Ben 75';
+23           put '3 Cara 91';
+24         run;
+NOTE: Writing to fileref f2 (/tmp/work/r_27ae4837ffb3411588673012c3a2bdd1/work/27f6dbc1-05a8-455e-ae2c-70c6b69a0413/sample_files/Sample.txt)
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+25         /* history table left by a previous run: Sample.txt failed, mileage.csv imported OK */
+26         data File_Details;
+27           format file_name $25. Status $10.;
+28           file_name='Sample.txt'; Status='Fail'; output;
+29           file_name='mileage.csv'; Status='Successful'; output;
+30         run;
+
+NOTE: The data set WORK.FILE_DETAILS has 2 observations and 2 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+31
+32         /*******************************************************************************************************************
+33         5. Extend previous programs by adding additional logic to import only those files that was not yet imported OR
+34         imported unsuccessfully (has status Fail).
+35         Minimum requirements:
+36         - Historical SAS dataset should hold information about file names and import status.
+37         Expected results:
+38         - Program imports only new and previously failed files by checking import history dataset.
+39         *******************************************************************************************************************/
+40         Libname results "%sysfunc(pathname(work))";
+NOTE: Libref RESULTS refers to the same physical library as WORK.
+NOTE: Libref RESULTS was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_27ae4837ffb3411588673012c3a2bdd1/work/27f6dbc1-05a8-455e-ae2c-70c6b69a0413
+41         *directory path;
+42         %let path=%sysfunc(pathname(work))/sample_files/;
+43
+44
+45         data Dfiles(keep=file_name extension);
+46         length fref $8 filename $20;
+47         rc = filename(fref, "&path");
+48         dir = dopen(fref);
+49         filenum = dnum(dir);
+50         	do i = 1 to filenum;
+51         		file_name = dread(dir, i);
+52         		extension=scan(file_name,-1,".");
+53         		output;
+54         end;
+55         run;
+NOTE: Variable fref is uninitialized.
+NOTE: Variable filename is uninitialized.
+
+NOTE: The data set WORK.DFILES has 2 observations and 2 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+56         /*******
+57         proc print data=Dfiles;
+58         run;****/
+59
+60         Proc sort data=Dfiles;by file_name;run;
+NOTE: There were 2 observations read from the data set WORK.DFILES.
+NOTE: The data set WORK.DFILES has 2 observations and 2 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+61
+62         /***add status for the files***/
+63         Data Dfiles;
+64         merge Dfiles File_Details;
+65         by file_name;
+66         run;
+WARNING: Multiple lengths were specified for the BY variable file_name by input data sets. This may cause unexpected results.
+
+NOTE: There were 2 observations read from the data set WORK.DFILES.
+NOTE: There were 2 observations read from the data set WORK.FILE_DETAILS.
+NOTE: The data set WORK.DFILES has 2 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+67
+68         /**Empty Dataset to store import status **/
+69         Data File_Details;
+70         format file_name $25. Status $10.;
+71         stop;
+72         run;
+NOTE: Variable file_name is uninitialized.
+NOTE: Variable Status is uninitialized.
+
+NOTE: The data set WORK.FILE_DETAILS has 0 observations and 2 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+73
+74         /************Macro Import Start ********/
+75         %macro file_import(file_name);
+76         /* %let full_file=&path&file_name; */
+77
+78         Data _Null_;
+79         call symputx('full_file',"&path&file_name");
+80         run;
+81
+82         proc import datafile="&full_file" out=results.%sysfunc(scan(&file_name,1,"."))
+83          replace;
+84         run;
+85         %if &syserr > 0  %then %let status="Fail";
+86         %if &syserr = 0  %then %let status="Successful";
+87
+88         Data File_Status;
+89         set Dfiles;
+90         where file_name="&file_name";
+91         status=&status;
+92         run;
+93         proc append base=File_Details data=File_Status force;
+94         run;
+95
+96
+97
+98         %mend;
+99         /************Macro Import End ********/
+100
+101        /*list all filenames in one macro variable*/
+102        proc sql noprint;
+103        select file_name into: files separated by ","
+104        from Dfiles where file_name not contains ".sas" and status <> "Successful";
+105        quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+106        /*count of filenames in one macro variable*/
+107        proc sql noprint;
+108        select count(file_name) into : filecount
+109        from Dfiles where file_name not contains ".sas" and status <> "Successful";
+110        quit;
+NOTE: PROCEDURE SQL used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+111
+112        %put &files &filecount;
+Sample.txt        1
+113
+114        /*Import all files and create respective datasets*/
+115        %macro Data_cre;
+116        %do i=1 %to &filecount;
+117        %let val = %scan("&files",&i,",");
+118        %file_import(&val);
+119        %end;
+120        %mend;
+121
+122        %Data_cre;
+
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+3 rows created in RESULTS.SAMPLE from /tmp/work/r_27ae4837ffb3411588673012c3a2bdd1/work/27f6dbc1-05a8-455e-ae2c-70c6b69a0413/sample_files/Sample.txt.
+NOTE: RESULTS.SAMPLE data set was successfully created.
+NOTE: PROCEDURE IMPORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+
+NOTE: There were 1 observations read from the data set WORK.DFILES.
+      WHERE file_name='Sample.txt';
+NOTE: The data set WORK.FILE_STATUS has 1 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: Appending WORK.FILE_STATUS to WORK.FILE_DETAILS.
+WARNING: Variable extension was not found on BASE file. The variable will not be added to the BASE file.
+WARNING: Variable file_name has different lengths on BASE and DATA files (BASE 25 DATA 11).
+NOTE: There were 1 observations read from the data set WORK.FILE_STATUS.
+NOTE: 1 observations added.
+NOTE: The data set WORK.FILE_DETAILS has 1 observations and 2 variables.
+NOTE: PROCEDURE APPEND used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+123
+124        Proc sort data=File_Details noduprecs;by file_name;where file_name <> "" ;run;
+NOTE: There were 1 observations read from the data set WORK.FILE_DETAILS.
+      WHERE file_name not = ' ';
+NOTE: 0 duplicate observations were deleted.
+NOTE: The data set WORK.FILE_DETAILS has 1 observations and 2 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+125
+126        Proc print data=file_details;run;
+
+NOTE: There were 1 observations read from the data set WORK.FILE_DETAILS.
+NOTE: PROCEDURE PRINT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+127
+128        Data Dfiles_Final;
+129        merge Dfiles File_Details;
+130        by file_name;
+131        run;
+WARNING: Multiple lengths were specified for the BY variable file_name by input data sets. This may cause unexpected results.
+
+NOTE: There were 2 observations read from the data set WORK.DFILES.
+NOTE: There were 1 observations read from the data set WORK.FILE_DETAILS.
+NOTE: The data set WORK.DFILES_FINAL has 2 observations and 3 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+132
+133
+134
+135
+136
+137

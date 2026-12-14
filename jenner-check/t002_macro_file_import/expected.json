@@ -1,0 +1,19 @@
+{
+  "_captured_at": "2026-12-14T20:12:09.184121Z",
+  "_captured_run_id": "r_11f20a3b8eda40a89a778d1059899ce5",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: RESULTS.MILEAGE data set was successfully created.",
+    "NOTE: PROCEDURE IMPORT used (Total process time):",
+    "NOTE: RESULTS.SAMPLE data set was successfully created."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

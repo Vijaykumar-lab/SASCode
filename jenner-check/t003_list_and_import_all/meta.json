@@ -1,0 +1,7 @@
+{
+  "bundle": "t003_list_and_import_all",
+  "source_file": "Example3.sas",
+  "source_blob_sha": "3603fc340a8f91cb597feb57fb22c36696b079a3",
+  "source_commit": "1728897888ce596cfed8dc500cf11006fc3110fb",
+  "notes": "Directory listing plus loop that imports every listed file; path redirected to sample files written by the autoexec."
+}

@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_list_directory_files",
+  "source_file": "Example1.sas",
+  "source_blob_sha": "556325fe237fa0e99272b60d986728390a01824c",
+  "source_commit": "1728897888ce596cfed8dc500cf11006fc3110fb",
+  "notes": "Reads a directory with dopen/dread into a file-list dataset and prints it; path and libname redirected to a work-area folder holding two small sample files written by the autoexec."
+}
