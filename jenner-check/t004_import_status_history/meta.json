@@ -1,0 +1,7 @@
+{
+  "bundle": "t004_import_status_history",
+  "source_file": "Example4.sas",
+  "source_blob_sha": "4ef81f2f8fabb6929cc50c1224b353ab4339641a",
+  "source_commit": "1728897888ce596cfed8dc500cf11006fc3110fb",
+  "notes": "Adds import-status history (syserr) to the import loop; path redirected to sample files written by the autoexec."
+}

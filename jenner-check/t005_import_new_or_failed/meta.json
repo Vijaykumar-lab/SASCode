@@ -1,0 +1,7 @@
+{
+  "bundle": "t005_import_new_or_failed",
+  "source_file": "Example5.sas",
+  "source_blob_sha": "0b7050384cf0e9d403697c110487b8bf709f813c",
+  "source_commit": "1728897888ce596cfed8dc500cf11006fc3110fb",
+  "notes": "Imports only files not yet Successful per the history table; autoexec seeds the history table as left by a prior run."
+}
